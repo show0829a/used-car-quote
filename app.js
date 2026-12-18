@@ -161,6 +161,7 @@
     const el = e.target;
     const path = el.dataset.field;
     if (!path) return;
+    if (el.closest('label')?.dataset.error) setFieldError(el, '');
     const f = FORMATS[el.dataset.format];
     if (f) applyFormat(el, f);
     let val = el.value;
@@ -191,6 +192,7 @@
     const validUntil = addDays(q.date, q.validDays);
     const modelLine = [v.maker, v.model, v.trim].filter(Boolean).join(' ');
     const companyMissing = !s.company;
+    $('#setupBanner').hidden = !companyMissing;
 
     $('#sheet').innerHTML = `
       <header class="sh-head">
@@ -292,22 +294,72 @@
     return !isDirty() || confirm('저장되지 않은 변경 사항이 있습니다.\n계속 진행하면 작성 중인 내용이 삭제됩니다. 진행하시겠습니까?');
   }
 
-  $('#btnSave').addEventListener('click', () => saveQuote(false));
-  $('#btnNew').addEventListener('click', () => {
-    if (!confirmDiscard()) return;
-    loadQuote(newQuote());
-    $('[data-field="customer.name"]').focus();
-  });
-  $('#btnPrint').addEventListener('click', () => {
-    if (hasContent(current)) saveQuote(true);
-    window.print();
-  });
+  /* ── 인쇄 전 필수 항목 검사 ── */
+  const REQUIRED = [
+    ['customer.name', '고객명'],
+    ['vehicle.plate', '차량번호'],
+    ['price', '매입 금액'],
+  ];
+  function setFieldError(input, msg) {
+    const label = input.closest('label');
+    if (!label) return;
+    if (msg) { label.dataset.error = msg; input.setAttribute('aria-invalid', 'true'); }
+    else { delete label.dataset.error; input.removeAttribute('aria-invalid'); }
+  }
+  function clearErrors() {
+    REQUIRED.forEach(([path]) => setFieldError($(`[data-field="${path}"]`, form), ''));
+  }
+  function validateForPrint() {
+    const missing = [];
+    REQUIRED.forEach(([path, name]) => {
+      const input = $(`[data-field="${path}"]`, form);
+      const ok = path === 'price' ? Number(digits(current.price)) > 0 : String(getPath(current, path) || '').trim() !== '';
+      if (ok) setFieldError(input, '');
+      else { missing.push([input, name]); setFieldError(input, `${name} 미입력`); }
+    });
+    if (!missing.length) return true;
+    setPane('form');
+    const first = missing[0][0];
+    first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    first.focus({ preventScroll: true });
+    toast(`인쇄 불가: ${missing.map((m) => m[1]).join(', ')} 미입력`);
+    return false;
+  }
+
+  /* ── PDF 파일 이름 ── */
+  const baseTitle = document.title;
+  function printTitle() {
+    const clean = (t) => String(t || '').replace(/[\s\\/:*?"<>|]+/g, '');
+    return ['매입견적서', current.no, current.customer.name, current.vehicle.plate].map(clean).filter(Boolean).join('_');
+  }
+  window.addEventListener('beforeprint', () => { document.title = printTitle(); });
+  window.addEventListener('afterprint', () => { document.title = baseTitle; });
+
+  const actions = {
+    save: () => saveQuote(false),
+    new: () => {
+      if (!confirmDiscard()) return;
+      loadQuote(newQuote());
+      clearErrors();
+      setPane('form');
+      $('[data-field="customer.name"]').focus();
+    },
+    print: () => {
+      if (!validateForPrint()) return;
+      saveQuote(true);
+      document.title = printTitle();
+      window.print();
+    },
+  };
+  $$('[data-action]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.action]()));
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) showView(g.dataset.go); });
 
   /* ── 화면 전환 ── */
   function showView(name) {
     $$('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === name)));
     $$('.view').forEach((v) => { v.hidden = v.id !== `view-${name}`; });
     $('.topbar-actions').hidden = name !== 'edit';
+    $('#mobileActions').hidden = name !== 'edit';
     if (name === 'history') renderHistory();
     if (name === 'settings') fillSettings();
     if (name === 'edit') requestAnimationFrame(fitPreview);
@@ -315,11 +367,12 @@
   }
   $$('.tab').forEach((t) => t.addEventListener('click', () => showView(t.dataset.view)));
 
-  $$('.mobile-switch button').forEach((b) => b.addEventListener('click', () => {
-    $$('.mobile-switch button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    $('#view-edit').dataset.pane = b.dataset.pane;
+  function setPane(pane) {
+    $$('.mobile-switch button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.pane === pane)));
+    $('#view-edit').dataset.pane = pane;
     requestAnimationFrame(fitPreview);
-  }));
+  }
+  $$('.mobile-switch button').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
 
   /* ── 이력 ── */
   function updateCount() { $('#historyCount').textContent = quotes.length; }

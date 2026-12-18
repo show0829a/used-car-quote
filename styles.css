@@ -262,7 +262,6 @@ table.sh-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .h-actions { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-  .topbar-actions .btn:not(.primary) { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   .g3 { grid-template-columns: 1fr 1fr; }
   .g3 > :first-child { grid-column: 1 / -1; }
   .segmented { grid-template-columns: 1fr 1fr; }
@@ -282,3 +281,48 @@ table.sh-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .sh-setup-hint { display: none; }
   .sh-tbl th, .sh-from th, .sh-amount .lbl, .sh-from .side, .sh-sec h3::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ── 필수 표시·오류 ── */
+.req { color: var(--danger); margin-left: 3px; font-weight: 700; }
+label[data-error] input { border-color: var(--danger); }
+label[data-error] input:focus { box-shadow: 0 0 0 3px oklch(0.94 0.04 27); }
+label[data-error]::after { content: attr(data-error); display: block; margin-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--danger); }
+
+/* ── 처음 사용 안내 ── */
+.setup-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 4px; padding: 12px 14px; border-radius: 10px; background: oklch(0.96 0.03 60); color: oklch(0.36 0.07 55); }
+.setup-banner p { margin: 0; font-size: 13px; line-height: 1.45; }
+.setup-banner b { display: block; font-size: 14px; }
+.setup-banner .btn { flex: none; border-color: oklch(0.8 0.06 60); background: var(--surface); }
+.settings-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 10px; border-top: 1px solid var(--line); }
+.settings-done p { margin: 0; }
+
+/* ── 모바일 하단 버튼 ── */
+.mobile-actions { display: none; }
+@media (max-width: 900px) {
+  :root { --topbar-h: 56px; }
+  .topbar { height: var(--topbar-h); flex-wrap: nowrap; padding: 0 12px; gap: 10px; }
+  .brand-name { display: none; }
+  .tabs { order: 0; width: auto; height: 100%; flex: 1; }
+  .tab { padding: 0 10px; font-size: 14px; }
+  .topbar-actions { display: none !important; }
+  .mobile-switch { top: var(--topbar-h); padding: 8px 16px; }
+  .mobile-actions {
+    display: grid; grid-template-columns: auto auto 1fr; gap: 8px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 20px -12px rgba(20,25,40,.25);
+  }
+  .mobile-actions .btn { height: 46px; justify-content: center; font-size: 14.5px; }
+  .mobile-actions .btn.primary { font-size: 15.5px; }
+  .view-edit { padding-bottom: 76px; }
+  .toast { bottom: 88px; }
+}
+@media print { .mobile-actions, .setup-banner { display: none !important; } }
+
+/* 좁은 화면에서 날짜 입력칸이 넘치지 않도록 */
+.grid > * { min-width: 0; }
+input[type=date] { min-width: 0; max-width: 100%; }
+.segmented label { position: relative; }
+.segmented input { width: 1px; height: 1px; margin: 0; }
+.toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }

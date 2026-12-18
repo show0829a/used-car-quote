@@ -34,9 +34,9 @@
   </nav>
   <div class="topbar-actions" data-only="edit">
     <span class="save-state" id="saveState" aria-live="polite"></span>
-    <button class="btn ghost" id="btnNew"><svg><use href="#i-plus"/></svg>새 견적</button>
-    <button class="btn" id="btnSave"><svg><use href="#i-save"/></svg>저장</button>
-    <button class="btn primary" id="btnPrint"><svg><use href="#i-print"/></svg>인쇄 · PDF</button>
+    <button class="btn ghost" data-action="new"><svg><use href="#i-plus"/></svg>새 견적</button>
+    <button class="btn" data-action="save"><svg><use href="#i-save"/></svg>저장</button>
+    <button class="btn primary" data-action="print"><svg><use href="#i-print"/></svg>인쇄 · PDF</button>
   </div>
 </header>
 
@@ -48,6 +48,10 @@
   </div>
 
   <form class="form-pane" id="quoteForm" autocomplete="off" novalidate>
+    <div class="setup-banner" id="setupBanner" hidden>
+      <p><b>매입자 정보 미등록</b>견적서에 상호·연락처·직인이 표시되지 않습니다.</p>
+      <button type="button" class="btn sm" data-go="settings">업체 정보 등록</button>
+    </div>
     <fieldset>
       <legend>견적 정보</legend>
       <div class="grid g3">
@@ -62,7 +66,7 @@
     <fieldset>
       <legend>고객</legend>
       <div class="grid g2">
-        <label>고객명<input data-field="customer.name" placeholder="홍길동"></label>
+        <label>고객명<span class="req" aria-hidden="true">*</span><input data-field="customer.name" required aria-required="true"></label>
         <label>연락처<input data-field="customer.phone" inputmode="tel" placeholder="010-0000-0000" data-format="phone"></label>
       </div>
       <label>주소<input data-field="customer.address" placeholder="선택 입력"></label>
@@ -71,18 +75,18 @@
     <fieldset>
       <legend>차량</legend>
       <div class="grid g2">
-        <label>차량번호<input data-field="vehicle.plate" placeholder="12가 3456"></label>
-        <label>제조사<input data-field="vehicle.maker" list="makers" placeholder="현대"></label>
+        <label>차량번호<span class="req" aria-hidden="true">*</span><input data-field="vehicle.plate" placeholder="예) 12가 3456" required aria-required="true"></label>
+        <label>제조사<input data-field="vehicle.maker" list="makers" placeholder="예) 현대"></label>
       </div>
       <div class="grid g2">
-        <label>모델<input data-field="vehicle.model" placeholder="그랜저"></label>
-        <label>세부 모델 · 트림<input data-field="vehicle.trim" placeholder="2.5 캘리그래피"></label>
+        <label>모델<input data-field="vehicle.model" placeholder="예) 그랜저"></label>
+        <label>세부 모델 · 트림<input data-field="vehicle.trim" placeholder="예) 2.5 캘리그래피"></label>
       </div>
       <div class="grid g3">
-        <label>연식<input data-field="vehicle.year" inputmode="numeric" placeholder="2021" maxlength="4"></label>
+        <label>연식<input data-field="vehicle.year" inputmode="numeric" placeholder="예) 2021" maxlength="4"></label>
         <label>최초 등록일<input type="date" data-field="vehicle.firstReg"></label>
         <label>주행거리
-          <span class="suffix-wrap"><input data-field="vehicle.mileage" inputmode="numeric" data-format="number" placeholder="45,000"><span class="suffix">km</span></span>
+          <span class="suffix-wrap"><input data-field="vehicle.mileage" inputmode="numeric" data-format="number" placeholder="0"><span class="suffix">km</span></span>
         </label>
       </div>
       <div class="grid g3">
@@ -96,7 +100,7 @@
             <option value="">선택</option><option>자동</option><option>수동</option><option>기타</option>
           </select>
         </label>
-        <label>색상<input data-field="vehicle.color" placeholder="흰색"></label>
+        <label>색상<input data-field="vehicle.color" placeholder="예) 흰색"></label>
       </div>
       <label>사고 이력
         <span class="segmented" role="radiogroup" aria-label="사고 이력">
@@ -106,16 +110,16 @@
           <label><input type="radio" name="accident" value="확인 필요" data-field="vehicle.accident"><span>확인 필요</span></label>
         </span>
       </label>
-      <label>주요 옵션 · 차량 상태<textarea data-field="vehicle.options" rows="3" placeholder="선루프, 통풍시트, 앞범퍼 도색 1회 등"></textarea></label>
+      <label>주요 옵션 · 차량 상태<textarea data-field="vehicle.options" rows="3" placeholder="예) 선루프, 통풍시트, 앞범퍼 도색 1회"></textarea></label>
     </fieldset>
 
     <fieldset class="fs-price">
       <legend>매입 금액</legend>
-      <label>매입 견적 금액
-        <span class="suffix-wrap price-wrap"><input data-field="price" inputmode="numeric" data-format="number" placeholder="0" class="price-input"><span class="suffix">원</span></span>
+      <label>매입 견적 금액<span class="req" aria-hidden="true">*</span>
+        <span class="suffix-wrap price-wrap"><input data-field="price" inputmode="numeric" data-format="number" placeholder="0" class="price-input" required aria-required="true"><span class="suffix">원</span></span>
       </label>
       <p class="price-words" id="priceWords" aria-live="polite"></p>
-      <label>담당자<input data-field="staff" placeholder="담당자 이름"></label>
+      <label>담당자<input data-field="staff"></label>
       <label>특이사항<textarea data-field="memo" rows="3" placeholder="견적서에 함께 표시할 내용"></textarea></label>
     </fieldset>
 
@@ -155,7 +159,7 @@
     <fieldset>
       <legend>매입 업체</legend>
       <div class="grid g2">
-        <label>상호<input data-setting="company" placeholder="○○모터스"></label>
+        <label>상호<input data-setting="company" placeholder="예) ○○모터스"></label>
         <label>대표자<input data-setting="ceo"></label>
       </div>
       <div class="grid g2">
@@ -185,8 +189,18 @@
         </label>
       </div>
     </fieldset>
+    <div class="settings-done">
+      <p class="muted small">입력 내용은 자동 저장됩니다.</p>
+      <button type="button" class="btn primary" data-go="edit">견적 작성으로 이동</button>
+    </div>
   </form>
 </main>
+
+<div class="mobile-actions" id="mobileActions">
+  <button class="btn" data-action="new"><svg><use href="#i-plus"/></svg>새 견적</button>
+  <button class="btn" data-action="save"><svg><use href="#i-save"/></svg>저장</button>
+  <button class="btn primary" data-action="print"><svg><use href="#i-print"/></svg>인쇄 · PDF</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
